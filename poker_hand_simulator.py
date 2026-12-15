@@ -55,7 +55,7 @@ def deal_hand(deck):
 
 
 def format_hand(hand):
-    """Return the cards of a hand as one string, each followed by two spaces."""
+    """Return the hand as one string, with two spaces after each card."""
     hand_text = ''
     for card in hand:
         hand_text += card + '  '
@@ -106,7 +106,7 @@ def rank_hand(hand):
 
 
 def get_number(prompt, low, high):
-    """Ask until the user types a whole number from low to high, and return it."""
+    """Ask until the user types a whole number from low to high; return it."""
     number = 0
     while number < low or number > high:
         text = input(prompt).strip()
@@ -242,34 +242,45 @@ def simulation_menu(deck):
         print("Invalid choice. Returning to the main menu.")
 
 
-deck = build_deck()
-
-print("Welcome to the Poker Hand Simulator!")
-player_name = input("What's your name? ").strip().title()
-if not player_name:
-    player_name = 'Player'
-player = new_player(player_name)
-print(f"Good luck, {player['name']}! You start with {player['chips']} chips.")
-
-active = True
-while active:
+def show_menu():
+    """Print the main menu and return the option the user types."""
     print("\n===== MAIN MENU =====")
     print("1. Deal a hand")
     print("2. View stats")
     print("3. Simulation mode")
     print("4. Quit")
-    choice = input("Choose an option (1-4): ").strip()
+    return input("Choose an option (1-4): ").strip()
 
-    if choice == '1':
-        active = play_round(deck, player)
-    elif choice == '2':
-        show_stats(player)
-    elif choice == '3':
-        simulation_menu(deck)
-    elif choice == '4':
-        active = False
-    else:
-        print("Invalid choice. Please enter a number from 1 to 4.")
 
-print(f"\nThanks for playing, {player['name']}! "
-      f"You finished with {player['chips']} chips.")
+def main():
+    """Run the game until the user quits or runs out of chips."""
+    deck = build_deck()
+
+    print("Welcome to the Poker Hand Simulator!")
+    player_name = input("What's your name? ").strip().title()
+    if not player_name:
+        player_name = 'Player'
+    player = new_player(player_name)
+    print(f"Good luck, {player['name']}! "
+          f"You start with {player['chips']} chips.")
+
+    active = True
+    while active:
+        choice = show_menu()
+        if choice == '1':
+            active = play_round(deck, player)
+        elif choice == '2':
+            show_stats(player)
+        elif choice == '3':
+            simulation_menu(deck)
+        elif choice == '4':
+            active = False
+        else:
+            print("Invalid choice. Please enter a number from 1 to 4.")
+
+    print(f"\nThanks for playing, {player['name']}! "
+          f"You finished with {player['chips']} chips.")
+
+
+if __name__ == '__main__':
+    main()
