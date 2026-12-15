@@ -62,6 +62,49 @@ def format_hand(hand):
     return hand_text
 
 
+def rank_hand(hand):
+    """Return the name of the best poker hand that these cards make."""
+    rank_counts = {}
+    suit_counts = {}
+    values = []
+    for card in hand:
+        rank = card[:-1]
+        suit = card[-1]
+        rank_counts[rank] = rank_counts.get(rank, 0) + 1
+        suit_counts[suit] = suit_counts.get(suit, 0) + 1
+        values.append(RANK_VALUES[rank])
+    values.sort()
+    match_counts = sorted(rank_counts.values(), reverse=True)
+
+    is_flush = len(suit_counts) == 1
+    is_straight = False
+    if len(rank_counts) == HAND_SIZE:
+        if values[-1] - values[0] == HAND_SIZE - 1:
+            is_straight = True
+        # The ace also counts low, so A-2-3-4-5 is a straight.
+        elif values == [2, 3, 4, 5, 14]:
+            is_straight = True
+
+    # Checked from best to worst so each hand gets its top rank.
+    if is_straight and is_flush:
+        return 'Straight Flush'
+    if match_counts[0] == 4:
+        return 'Four of a Kind'
+    if match_counts == [3, 2]:
+        return 'Full House'
+    if is_flush:
+        return 'Flush'
+    if is_straight:
+        return 'Straight'
+    if match_counts[0] == 3:
+        return 'Three of a Kind'
+    if match_counts[:2] == [2, 2]:
+        return 'Two Pair'
+    if match_counts[0] == 2:
+        return 'Pair'
+    return 'High Card'
+
+
 deck = build_deck()
 
 print("Welcome to the Poker Hand Simulator!")
@@ -166,46 +209,7 @@ while active:
             hand = deal_hand(deck)
             hands_dealt += 1
 
-            rank_counts = {}
-            suit_counts = {}
-            values = []
-            for card in hand:
-                rank = card[:-1]
-                suit = card[-1]
-                rank_counts[rank] = rank_counts.get(rank, 0) + 1
-                suit_counts[suit] = suit_counts.get(suit, 0) + 1
-                values.append(RANK_VALUES[rank])
-            values.sort()
-            match_counts = sorted(rank_counts.values(), reverse=True)
-
-            is_flush = len(suit_counts) == 1
-            is_straight = False
-            if len(rank_counts) == HAND_SIZE:
-                if values[-1] - values[0] == HAND_SIZE - 1:
-                    is_straight = True
-                # The ace also counts low, so A-2-3-4-5 is a straight.
-                elif values == [2, 3, 4, 5, 14]:
-                    is_straight = True
-
-            # Checked from best to worst so each hand gets its top rank.
-            if is_straight and is_flush:
-                hand_rank = 'Straight Flush'
-            elif match_counts[0] == 4:
-                hand_rank = 'Four of a Kind'
-            elif match_counts == [3, 2]:
-                hand_rank = 'Full House'
-            elif is_flush:
-                hand_rank = 'Flush'
-            elif is_straight:
-                hand_rank = 'Straight'
-            elif match_counts[0] == 3:
-                hand_rank = 'Three of a Kind'
-            elif match_counts[:2] == [2, 2]:
-                hand_rank = 'Two Pair'
-            elif match_counts[0] == 2:
-                hand_rank = 'Pair'
-            else:
-                hand_rank = 'High Card'
+            hand_rank = rank_hand(hand)
 
             if mode == 'play':
                 dealing = False
