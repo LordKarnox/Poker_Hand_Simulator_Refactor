@@ -105,6 +105,18 @@ def rank_hand(hand):
     return 'High Card'
 
 
+def get_number(prompt, low, high):
+    """Ask until the user types a whole number from low to high, and return it."""
+    number = 0
+    while number < low or number > high:
+        text = input(prompt).strip()
+        if text.isdigit():
+            number = int(text)
+        if number < low or number > high:
+            print(f"Please enter a whole number from {low} to {high}.")
+    return number
+
+
 deck = build_deck()
 
 print("Welcome to the Poker Hand Simulator!")
@@ -134,13 +146,7 @@ while active:
     mode = ''
     if choice == '1':
         mode = 'play'
-        bet = 0
-        while bet < 1 or bet > chips:
-            bet_text = input(f"Place your bet (1-{chips}): ").strip()
-            if bet_text.isdigit():
-                bet = int(bet_text)
-            if bet < 1 or bet > chips:
-                print(f"Please enter a whole number from 1 to {chips}.")
+        bet = get_number(f"Place your bet (1-{chips}): ", 1, chips)
 
     elif choice == '2':
         print(f"\n===== STATS FOR {player_name.upper()} =====")
@@ -166,14 +172,7 @@ while active:
 
         if simulation_choice == '1':
             mode = 'count'
-            hand_goal = 0
-            while hand_goal < 1 or hand_goal > SIMULATION_LIMIT:
-                goal_text = input("How many hands? ").strip()
-                if goal_text.isdigit():
-                    hand_goal = int(goal_text)
-                if hand_goal < 1 or hand_goal > SIMULATION_LIMIT:
-                    print(f"Please enter a number from 1 to "
-                          f"{SIMULATION_LIMIT}.")
+            hand_goal = get_number("How many hands? ", 1, SIMULATION_LIMIT)
 
         elif simulation_choice == '2':
             mode = 'until'
