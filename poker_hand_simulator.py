@@ -38,10 +38,31 @@ STARTING_CHIPS = 100
 HISTORY_TO_SHOW = 5
 SIMULATION_LIMIT = 1_000_000
 
-deck = []
-for suit in SUITS:
-    for rank in RANKS:
-        deck.append(rank + suit)
+
+def build_deck():
+    """Return a list of all 52 cards, each a rank plus a suit like '10♥'."""
+    deck = []
+    for suit in SUITS:
+        for rank in RANKS:
+            deck.append(rank + suit)
+    return deck
+
+
+def deal_hand(deck):
+    """Shuffle the deck and return the top HAND_SIZE cards as a new list."""
+    random.shuffle(deck)
+    return deck[:HAND_SIZE]
+
+
+def format_hand(hand):
+    """Return the cards of a hand as one string, each followed by two spaces."""
+    hand_text = ''
+    for card in hand:
+        hand_text += card + '  '
+    return hand_text
+
+
+deck = build_deck()
 
 print("Welcome to the Poker Hand Simulator!")
 player_name = input("What's your name? ").strip().title()
@@ -142,8 +163,7 @@ while active:
 
         dealing = True
         while dealing:
-            random.shuffle(deck)
-            hand = deck[:HAND_SIZE]
+            hand = deal_hand(deck)
             hands_dealt += 1
 
             rank_counts = {}
@@ -199,9 +219,7 @@ while active:
                 elif hands_dealt == SIMULATION_LIMIT:
                     dealing = False
 
-        hand_text = ''
-        for card in hand:
-            hand_text += card + '  '
+        hand_text = format_hand(hand)
 
         if mode == 'play':
             print(f"Your hand: {hand_text}")
