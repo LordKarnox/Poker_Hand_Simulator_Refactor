@@ -117,21 +117,139 @@ def get_number(prompt, low, high):
     return number
 
 
+def new_player(name):
+    """Return a dictionary holding a new player's chips and statistics."""
+    hand_counts = {}
+    for hand_rank in HAND_RANKS:
+        hand_counts[hand_rank] = 0
+    return {
+        'name': name,
+        'chips': STARTING_CHIPS,
+        'rounds_played': 0,
+        'hands_won': 0,
+        'hand_counts': hand_counts,
+        'history': [],
+    }
+
+
+def play_round(deck, player):
+    """Take a bet, deal one hand and pay it out.
+
+    Return False if the player runs out of chips and does not want to play
+    again, otherwise True.
+    """
+    bet = get_number(f"Place your bet (1-{player['chips']}): ",
+                     1, player['chips'])
+    hand = deal_hand(deck)
+    hand_rank = rank_hand(hand)
+    hand_text = format_hand(hand)
+
+    print(f"Your hand: {hand_text}")
+    winnings = bet * HAND_PAYOUTS[hand_rank]
+    player['chips'] += winnings
+    player['rounds_played'] += 1
+    player['hand_counts'][hand_rank] += 1
+    player['history'].append(f"Round {player['rounds_played']}: {hand_text}"
+                             f"-> {hand_rank} ({winnings} chips)")
+
+    if winnings > 0:
+        player['hands_won'] += 1
+        print(f"{hand_rank}! You win {winnings} chips.")
+    else:
+        print(f"{hand_rank}. You lose {bet} chips.")
+    print(f"Chips: {player['chips']}")
+
+    if player['chips'] == 0:
+        print("You're out of chips!")
+        play_again = input(f"Play again with {STARTING_CHIPS} "
+                           "chips? (y/n): ").strip().lower()
+        if play_again != 'y':
+            return False
+        player['chips'] = STARTING_CHIPS
+    return True
+
+
+def show_stats(player):
+    """Print the player's chips, win rate, hand counts and recent hands."""
+    rounds_played = player['rounds_played']
+    print(f"\n===== STATS FOR {player['name'].upper()} =====")
+    print(f"Chips: {player['chips']}")
+    print(f"Rounds played: {rounds_played}")
+    if rounds_played == 0:
+        print("No hands dealt yet.")
+        return
+
+    win_percent = player['hands_won'] / rounds_played * 100
+    print(f"Hands won: {player['hands_won']} ({win_percent:.1f}%)\n")
+    for hand_rank, count in player['hand_counts'].items():
+        percent = count / rounds_played * 100
+        print(f"{hand_rank:<16}{count:>5}  ({percent:.1f}%)")
+    print(f"\nLast {HISTORY_TO_SHOW} hands:")
+    for entry in player['history'][-HISTORY_TO_SHOW:]:
+        print(f"  {entry}")
+
+
+def simulate_hands(deck, hand_goal):
+    """Deal hand_goal hands and print how often each hand came up."""
+    simulation_counts = {}
+    for hand_rank in HAND_RANKS:
+        simulation_counts[hand_rank] = 0
+    for _ in range(hand_goal):
+        simulation_counts[rank_hand(deal_hand(deck))] += 1
+
+    print(f"\nResults from {hand_goal} hands:")
+    for hand_rank, count in simulation_counts.items():
+        percent = count / hand_goal * 100
+        print(f"{hand_rank:<16}{count:>8}  ({percent:.3f}%)")
+
+
+def choose_hand_rank():
+    """Ask the user to type one of the hand names, and return it."""
+    print("Hands to choose from:")
+    for hand_rank in HAND_RANKS:
+        print(f"  {hand_rank}")
+    while True:
+        answer = input("Deal until which hand? ").strip().lower()
+        for hand_rank in HAND_RANKS:
+            if hand_rank.lower() == answer:
+                return hand_rank
+        print("Please type one of the hand names above.")
+
+
+def deal_until(deck, target_rank):
+    """Deal until target_rank comes up, then print how many hands it took."""
+    for hands_dealt in range(1, SIMULATION_LIMIT + 1):
+        hand = deal_hand(deck)
+        if rank_hand(hand) == target_rank:
+            print(f"\nGot a {target_rank} after {hands_dealt} hands!")
+            print(f"Hand: {format_hand(hand)}")
+            return
+    print(f"\nNo {target_rank} in {SIMULATION_LIMIT} hands.")
+
+
+def simulation_menu(deck):
+    """Show the simulation menu and run the simulation the user picks."""
+    print("\n===== SIMULATION MODE =====")
+    print("1. Deal N hands")
+    print("2. Deal until a chosen hand")
+    simulation_choice = input("Choose an option (1-2): ").strip()
+    if simulation_choice == '1':
+        simulate_hands(deck, get_number("How many hands? ", 1,
+                                        SIMULATION_LIMIT))
+    elif simulation_choice == '2':
+        deal_until(deck, choose_hand_rank())
+    else:
+        print("Invalid choice. Returning to the main menu.")
+
+
 deck = build_deck()
 
 print("Welcome to the Poker Hand Simulator!")
 player_name = input("What's your name? ").strip().title()
 if not player_name:
     player_name = 'Player'
-
-chips = STARTING_CHIPS
-rounds_played = 0
-hands_won = 0
-hand_counts = {}
-for hand_rank in HAND_RANKS:
-    hand_counts[hand_rank] = 0
-history = []
-print(f"Good luck, {player_name}! You start with {chips} chips.")
+player = new_player(player_name)
+print(f"Good luck, {player['name']}! You start with {player['chips']} chips.")
 
 active = True
 while active:
@@ -142,125 +260,16 @@ while active:
     print("4. Quit")
     choice = input("Choose an option (1-4): ").strip()
 
-    # The mode tells the dealing loop below what kind of deal to run.
-    mode = ''
     if choice == '1':
-        mode = 'play'
-        bet = get_number(f"Place your bet (1-{chips}): ", 1, chips)
-
+        active = play_round(deck, player)
     elif choice == '2':
-        print(f"\n===== STATS FOR {player_name.upper()} =====")
-        print(f"Chips: {chips}")
-        print(f"Rounds played: {rounds_played}")
-        if rounds_played > 0:
-            win_percent = hands_won / rounds_played * 100
-            print(f"Hands won: {hands_won} ({win_percent:.1f}%)\n")
-            for hand_rank, count in hand_counts.items():
-                percent = count / rounds_played * 100
-                print(f"{hand_rank:<16}{count:>5}  ({percent:.1f}%)")
-            print(f"\nLast {HISTORY_TO_SHOW} hands:")
-            for entry in history[-HISTORY_TO_SHOW:]:
-                print(f"  {entry}")
-        else:
-            print("No hands dealt yet.")
-
+        show_stats(player)
     elif choice == '3':
-        print("\n===== SIMULATION MODE =====")
-        print("1. Deal N hands")
-        print("2. Deal until a chosen hand")
-        simulation_choice = input("Choose an option (1-2): ").strip()
-
-        if simulation_choice == '1':
-            mode = 'count'
-            hand_goal = get_number("How many hands? ", 1, SIMULATION_LIMIT)
-
-        elif simulation_choice == '2':
-            mode = 'until'
-            print("Hands to choose from:")
-            for hand_rank in HAND_RANKS:
-                print(f"  {hand_rank}")
-            target_rank = ''
-            while not target_rank:
-                answer = input("Deal until which hand? ").strip().lower()
-                for hand_rank in HAND_RANKS:
-                    if hand_rank.lower() == answer:
-                        target_rank = hand_rank
-                if not target_rank:
-                    print("Please type one of the hand names above.")
-
-        else:
-            print("Invalid choice. Returning to the main menu.")
-
+        simulation_menu(deck)
     elif choice == '4':
         active = False
-
     else:
         print("Invalid choice. Please enter a number from 1 to 4.")
 
-    if mode:
-        hands_dealt = 0
-        simulation_counts = {}
-        for hand_rank in HAND_RANKS:
-            simulation_counts[hand_rank] = 0
-
-        dealing = True
-        while dealing:
-            hand = deal_hand(deck)
-            hands_dealt += 1
-
-            hand_rank = rank_hand(hand)
-
-            if mode == 'play':
-                dealing = False
-            elif mode == 'count':
-                simulation_counts[hand_rank] += 1
-                if hands_dealt == hand_goal:
-                    dealing = False
-            elif mode == 'until':
-                if hand_rank == target_rank:
-                    dealing = False
-                elif hands_dealt == SIMULATION_LIMIT:
-                    dealing = False
-
-        hand_text = format_hand(hand)
-
-        if mode == 'play':
-            print(f"Your hand: {hand_text}")
-            winnings = bet * HAND_PAYOUTS[hand_rank]
-            chips += winnings
-            rounds_played += 1
-            hand_counts[hand_rank] += 1
-            history.append(f"Round {rounds_played}: {hand_text}-> "
-                           f"{hand_rank} ({winnings} chips)")
-
-            if winnings > 0:
-                hands_won += 1
-                print(f"{hand_rank}! You win {winnings} chips.")
-            else:
-                print(f"{hand_rank}. You lose {bet} chips.")
-            print(f"Chips: {chips}")
-
-            if chips == 0:
-                print("You're out of chips!")
-                play_again = input(f"Play again with {STARTING_CHIPS} "
-                                   "chips? (y/n): ").strip().lower()
-                if play_again == 'y':
-                    chips = STARTING_CHIPS
-                else:
-                    active = False
-
-        elif mode == 'count':
-            print(f"\nResults from {hand_goal} hands:")
-            for hand_rank, count in simulation_counts.items():
-                percent = count / hand_goal * 100
-                print(f"{hand_rank:<16}{count:>8}  ({percent:.3f}%)")
-
-        elif mode == 'until':
-            if hand_rank == target_rank:
-                print(f"\nGot a {target_rank} after {hands_dealt} hands!")
-                print(f"Hand: {hand_text}")
-            else:
-                print(f"\nNo {target_rank} in {SIMULATION_LIMIT} hands.")
-
-print(f"\nThanks for playing, {player_name}! "
-      f"You finished with {chips} chips.")
+print(f"\nThanks for playing, {player['name']}! "
+      f"You finished with {player['chips']} chips.")
