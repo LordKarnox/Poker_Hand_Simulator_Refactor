@@ -1,0 +1,224 @@
+1
+00:00:00,400 --> 00:00:05,640
+Hi, I'm Boston Deevech, and this is Project 2, a refactor of my Poker Hand Simulator.
+
+2
+00:00:05,990 --> 00:00:08,730
+In Project 1, the whole game was one long script.
+
+3
+00:00:09,080 --> 00:00:12,560
+For Project 2, I split it into small functions, each with one job.
+
+4
+00:00:12,910 --> 00:00:17,390
+The game plays exactly the same, but the code is easier to read, reuse and test.
+
+5
+00:00:17,740 --> 00:00:22,990
+First a demo, then what went right, what I struggled with, how I managed risk, and my advice.
+
+6
+00:00:24,740 --> 00:00:28,920
+Let me show you the game, and which function runs at each step.
+
+7
+00:00:30,670 --> 00:00:33,700
+When I run the file, main() builds the deck with build_deck(),
+
+8
+00:00:34,050 --> 00:00:37,010
+and new_player() makes a dictionary for my chips and stats.
+
+9
+00:00:38,860 --> 00:00:40,860
+Choosing 1 calls play_round().
+
+10
+00:00:41,210 --> 00:00:46,010
+The bet goes through get_number(), which keeps asking until I type a whole number in range.
+
+11
+00:00:47,860 --> 00:00:50,120
+deal_hand() shuffles the deck and deals five cards.
+
+12
+00:00:50,470 --> 00:00:54,330
+rank_hand() names the hand, checking from straight flush down to high card.
+
+13
+00:00:54,680 --> 00:00:58,450
+Then play_round() pays out from the payout dictionary and updates my chips.
+
+14
+00:01:00,300 --> 00:01:04,150
+I'll deal two more hands. I lose one and win one.
+
+15
+00:01:06,580 --> 00:01:09,200
+show_stats() reads the player dictionary
+
+16
+00:01:09,550 --> 00:01:13,190
+to print my chips, win rate, hand counts and last few hands.
+
+17
+00:01:13,540 --> 00:01:18,090
+In Project 1 these were five separate variables. Now they travel together.
+
+18
+00:01:19,940 --> 00:01:23,210
+simulation_menu() runs the simulation I pick.
+
+19
+00:01:25,040 --> 00:01:30,250
+simulate_hands() dealt a hundred thousand hands: about 42 percent pairs, and half high card.
+
+20
+00:01:30,600 --> 00:01:34,140
+That matches Project 1, because both use the same ranking logic.
+
+21
+00:01:35,990 --> 00:01:38,210
+choose_hand_rank() asks which hand I want,
+
+22
+00:01:41,670 --> 00:01:50,130
+and deal_until() keeps dealing until it shows up. This one took 62,294 hands.
+
+23
+00:01:51,980 --> 00:01:55,480
+Choosing 4 ends the loop in main(), which prints my final chip count.
+
+24
+00:01:55,830 --> 00:02:01,000
+And importing the file no longer starts the game, because main() only runs when the file itself is run.
+
+25
+00:02:02,850 --> 00:02:04,190
+Two things went well.
+
+26
+00:02:04,540 --> 00:02:06,980
+First, I checked that the output stayed the same at every step.
+
+27
+00:02:07,330 --> 00:02:11,730
+After each commit, I ran Project 1 and Project 2 with the same answers and the same random seed.
+
+28
+00:02:12,080 --> 00:02:16,400
+The output matched, so I knew each change only moved code around, and didn't change the game.
+
+29
+00:02:16,750 --> 00:02:22,050
+That check took a few seconds, and it meant I never had to guess whether something broke.
+
+30
+00:02:22,400 --> 00:02:25,000
+Second, giving each function one job.
+
+31
+00:02:25,350 --> 00:02:31,650
+rank_hand() takes any five cards and returns a name, so playing and both simulations share it.
+
+32
+00:02:32,000 --> 00:02:35,800
+And get_number() replaced two copies of the same input loop.
+
+33
+00:02:37,550 --> 00:02:39,630
+Two things were harder than I expected.
+
+34
+00:02:39,980 --> 00:02:41,660
+The first was passing state around.
+
+35
+00:02:42,010 --> 00:02:45,430
+Once the code was in functions, several of them needed the same values:
+
+36
+00:02:45,780 --> 00:02:48,210
+chips, wins, hand counts and history.
+
+37
+00:02:48,560 --> 00:02:52,220
+Passing each one separately got messy, so I grouped them into one player dictionary.
+
+38
+00:02:52,570 --> 00:02:55,150
+The second was ending the game from inside a function.
+
+39
+00:02:55,500 --> 00:03:00,280
+Running out of chips happens in play_round(), but the loop that stops the game is in main().
+
+40
+00:03:00,630 --> 00:03:05,470
+I fixed it by having play_round() return True to keep playing, or False to stop.
+
+41
+00:03:05,820 --> 00:03:09,940
+That kept main() in charge of the game loop, which makes the flow easier to follow.
+
+42
+00:03:11,690 --> 00:03:14,790
+The biggest change was replacing the shared dealing loop
+
+43
+00:03:15,140 --> 00:03:17,520
+and its mode variable with separate functions.
+
+44
+00:03:17,870 --> 00:03:21,050
+The risk was that a working game could quietly start acting differently.
+
+45
+00:03:21,400 --> 00:03:23,960
+To manage that, I pulled out one function per commit,
+
+46
+00:03:24,310 --> 00:03:28,030
+and ran the same-seed comparison against Project 1 before moving on.
+
+47
+00:03:28,380 --> 00:03:32,920
+Because every commit was small and still ran, I could always go back one step if something broke.
+
+48
+00:03:33,270 --> 00:03:37,290
+The only difference it found was one error message, which I changed on purpose.
+
+49
+00:03:37,640 --> 00:03:41,720
+Now each kind of deal is its own short function, and the old mode variable is gone.
+
+50
+00:03:43,470 --> 00:03:45,210
+Two lessons I'll use next time.
+
+51
+00:03:45,560 --> 00:03:49,120
+One: check the behaviour before and after every change.
+
+52
+00:03:49,470 --> 00:03:53,370
+A quick same-input comparison catches mistakes the moment they happen.
+
+53
+00:03:53,720 --> 00:03:56,360
+Two: pull out one function at a time.
+
+54
+00:03:56,710 --> 00:04:00,270
+Small steps that still run are much safer than rewriting everything at once.
+
+55
+00:04:00,620 --> 00:04:06,400
+Both lessons come down to one idea: make one small change, and prove it works before the next one.
+
+56
+00:04:06,750 --> 00:04:08,050
+Thanks for watching!
+
