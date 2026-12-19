@@ -1,6 +1,6 @@
 # Poker Hand Simulator: Refactor (Project 2)
 
-**Video demo:** [Watch on YouTube](YOUTUBE_LINK_HERE) · [Download the video](media/demo_video.mp4)
+**Video demo:** [Watch on YouTube](https://youtu.be/CwXgzEECBXo) · [Download the video](media/demo_video.mp4)
 
 **Slide deck:** [View the slides (PDF)](media/slides.pdf)
 
